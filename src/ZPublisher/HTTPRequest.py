@@ -50,6 +50,7 @@ from ZPublisher.BaseRequest import quote
 from ZPublisher.Converters import get_converter
 from ZPublisher.interfaces import IXmlrpcChecker
 from ZPublisher.utils import basic_auth_decode
+from rpclogging import log_before
 
 from .cookie import getCookieValuePolicy
 
@@ -898,6 +899,7 @@ class HTTPRequest(BaseRequest):
             except ResponseError as e:
                 raise BadRequest(e)
             response = xmlrpc.response(response)
+            log_before(self, meth, response)
             other['RESPONSE'] = self.response = response
             self.maybe_webdav_client = 0
 
