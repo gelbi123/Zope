@@ -30,6 +30,7 @@ from DateTime.DateTime import DateTime
 from ExtensionClass import Base
 from zExceptions import Unauthorized
 from ZODB.POSException import ConflictError
+from rpclogging import log_exception, log_ok
 
 
 # Make DateTime.DateTime marshallable via XML-RPC
@@ -151,6 +152,8 @@ class Response:
     def setBody(self, body, title='', is_error=0, bogus_str_search=None):
         if isinstance(body, xmlrpc.client.Fault):
             # Convert Fault object to XML-RPC response.
+            txt = str(body)
+            log_exception(self, txt)
             body = xmlrpc.client.dumps(body, methodresponse=1, allow_none=True)
         else:
             # Marshall our body as an XML-RPC response. Strings will be sent
@@ -160,8 +163,12 @@ class Response:
             # was a Python None. This is now patched in xmlrpc.client to
             # allow Nones nested inside data structures too.
             try:
+                ret = '%s' % (body,)
+                if len(ret) > 80:
+                    ret = ret[:80] + '...'
                 body = xmlrpc.client.dumps(
                     (body,), methodresponse=1, allow_none=True)
+                log_ok(self, ret)
             except ConflictError:
                 raise
             except Exception:
@@ -180,6 +187,9 @@ class Response:
             t, v, tb = info
         else:
             t, v, tb = sys.exc_info()
+
+        txt = '%s: %s' % (t, v)
+        log_exception(self, txt)
 
         # Don't mask 404 responses, as some XML-RPC libraries rely on the HTTP
         # mechanisms for detecting when authentication is required. Fixes Zope
