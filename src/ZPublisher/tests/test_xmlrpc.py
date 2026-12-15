@@ -58,7 +58,7 @@ class XMLRPCResponseTests(unittest.TestCase):
         response = self._makeOne(faux)
         response.setBody(body)
         data, method = xmlrpc.client.loads(faux._body)
-        self.assertIsNone(data[0]['public'])
+        self.assertEqual(data[0]['public'], '')
 
     def test_instance(self):
         # Instances are turned into dicts with their private

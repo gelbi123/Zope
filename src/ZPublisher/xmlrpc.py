@@ -61,11 +61,17 @@ def dump_instance(self, value, write):
 
         self.dump_struct(ob_dict, write)
 
+def dump_nil (self, value, write):
+    if not self.allow_none:
+        raise TypeError("cannot marshal None unless allow_none is enabled")
+    write("<value><string></string></value>")
 
 # Override the standard marshaller for object instances
 # to skip private attributes.
 xmlrpc.client.Marshaller.dispatch['_arbitrary_instance'] = dump_instance
 xmlrpc.client.Marshaller.dispatch[DateTime] = dump_instance
+NoneType=type(None)
+xmlrpc.client.Marshaller.dispatch[NoneType] = dump_nil
 
 
 def parse_input(data):
