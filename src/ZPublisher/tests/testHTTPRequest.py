@@ -858,6 +858,21 @@ class HTTPRequestTests(unittest.TestCase, HTTPRequestFactoryMixin):
         with self.assertRaises(BadRequest):
             req.processInputs()
 
+    def test_processInputs_xmlrpc_not_marshallable(self):
+        TEST_METHOD_CALL = (
+            b'<?xml version="1.0"?>'
+            b'<methodCall><methodName>test</methodNam></methodCall>'
+        )
+        environ = self._makePostEnviron(body=TEST_METHOD_CALL)
+        environ['CONTENT_TYPE'] = 'text/xml'
+        req = self._makeOne(stdin=BytesIO(TEST_METHOD_CALL), environ=environ)
+
+        # Force-enable XML-RPC
+        from App.config import _config
+        _config.enable_xmlrpc = True
+        req.processInputs()
+        _config.enable_xmlrpc = False
+
     def test_processInputs_SOAP(self):
         # ZPublisher does not really have SOAP support
         # all it does is put the body into ``SOAPXML``

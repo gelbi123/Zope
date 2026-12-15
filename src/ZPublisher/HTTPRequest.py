@@ -19,6 +19,7 @@ import html
 import os
 import random
 import re
+import sys
 import time
 from types import SimpleNamespace
 from urllib.parse import parse_qsl
@@ -50,6 +51,7 @@ from ZPublisher.BaseRequest import quote
 from ZPublisher.Converters import get_converter
 from ZPublisher.interfaces import IXmlrpcChecker
 from ZPublisher.utils import basic_auth_decode
+from rpclogging import log_before, log_exception
 
 from .cookie import getCookieValuePolicy
 
@@ -892,9 +894,27 @@ class HTTPRequest(BaseRequest):
 
             try:
                 meth, self.args = xmlrpc.parse_input(fs.value)
-            except ResponseError as e:
+            except Exception as e:
+                e,v,tb = sys.exc_info()
+                err = '%s: %s' % (e.__name__, v)
+                fs_value = str(fs.value[:500])
+                if len(fs_value) > 490:
+                    fs_value = fs_value + '...'
+                errmsg = "\n".join([
+                    "your request was specified as XML-RPC,",
+                    "but it couldn't be parsed!",
+                    "the error was: %s." % (err,),
+                    "xmlrpc request: %s" % (fs_value,),
+                    ])
+                # we want standard xmlrpc logging, even
+                # in case of request parse error...
+                response=xmlrpc.response(response)
+                log_before(
+                    self, 'UnParseableRequestSeeError', response)
+                log_exception(response, errmsg)
                 raise BadRequest(e)
             response = xmlrpc.response(response)
+            log_before(self, meth, response)
             other['RESPONSE'] = self.response = response
             self.maybe_webdav_client = 0
 

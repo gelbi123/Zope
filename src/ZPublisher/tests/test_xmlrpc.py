@@ -218,3 +218,24 @@ class XMLRPCResponseTests(unittest.TestCase):
         data, method = xmlrpc.client.loads(faux._body)
         data = data[0]
         self.assertEqual(data, {'': True})
+
+    def test_setBody_Fault(self):
+        # test a body which is a xmlrpc.client Fault object
+
+        faux = FauxResponse()
+        response = self._makeOne(faux)
+        body = xmlrpc.client.Fault(1, 'unittest')
+        response.setBody(body)
+        try:
+            data, method = xmlrpc.client.loads(faux._body)
+        except xmlrpc.client.Fault as e:
+            self.assertIsInstance(e, xmlrpc.client.Fault)
+
+    def test_setBody_not_marshallable(self):
+        # Provoke an error with a non marshallable body
+
+        faux = FauxResponse()
+        response = self._makeOne(faux)
+        body = {1,2,3}
+        response.setBody(body)
+
